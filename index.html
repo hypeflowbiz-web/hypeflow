@@ -2,234 +2,358 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>하입플로우 AI 사무실</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700&display=swap');
-        body { font-family: 'Pretendard', sans-serif; background-color: #0b0b0d; color: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #161412; color: #f5f0eb; -webkit-tap-highlight-color: transparent; }
         .glow-dot { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(1.1); } }
-        .room-btn { backdrop-filter: blur(2px); transition: all 0.15s; cursor: pointer; }
-        .room-btn:active { transform: scale(0.95); }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(1.15); } }
+        .room-hotspot { transition: background-color 0.15s, border-color 0.15s; cursor: pointer; }
+        .room-hotspot:hover, .room-hotspot:active { background-color: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.85); }
         .scrollbar-none::-webkit-scrollbar { display: none; }
         .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="h-[100dvh] flex flex-col justify-between overflow-hidden select-none">
+<body class="min-h-[100dvh] flex flex-col justify-between select-none">
 
     <!-- 상단 헤더 -->
-    <header class="px-4 pt-3 pb-2 bg-[#0b0b0d]/95 border-b border-zinc-800/60 shrink-0">
-        <div class="flex justify-between items-center mb-1.5">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center border border-orange-500/30">
-                    <span class="text-base">🔥</span>
+    <header class="px-4 pt-3 pb-2.5 bg-[#1b1815] border-b border-amber-900/30 shrink-0">
+        <div class="flex justify-between items-center mb-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/40 shadow-inner">
+                    <span class="text-lg">🔥</span>
                 </div>
                 <div>
-                    <p class="text-[10px] text-zinc-400">성수동 하입플로우 사옥 · @hypeflow.kr</p>
-                    <h1 class="text-base font-bold text-white flex items-center gap-1.5">
-                        하입플로우 사무실
-                        <span class="text-[9px] bg-orange-500/20 text-orange-400 px-1.5 py-0.5 rounded font-mono">AI AGENT</span>
-                    </h1>
+                    <p class="text-[11px] text-stone-400">성수·한강뷰 사옥 · @hypeflow.kr</p>
+                    <h1 class="text-lg font-extrabold text-white tracking-tight leading-tight">하입플로우 사무실</h1>
+                    <p id="todayInfo" class="text-[11px] text-stone-400 mt-0.5">오늘 · 누적 업무 0건</p>
                 </div>
             </div>
-            <button type="button" onclick="openApiKeyModal()" id="keyBtn" class="text-xs bg-zinc-800 active:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full flex items-center gap-1 border border-zinc-700">
-                🔑 API 키 설정
+            <button type="button" onclick="openApiKeyModal()" id="keyBtn" class="text-xs bg-[#2a241f] active:bg-[#383029] text-amber-200 px-3 py-2 rounded-xl flex items-center gap-1 border border-amber-500/30 font-semibold">
+                🔑 API 설정
             </button>
         </div>
-        <div class="bg-amber-950/40 border border-amber-500/20 rounded-lg p-2 flex justify-between items-center text-xs">
-            <span class="text-amber-300 font-medium truncate">🎯 주간 목표: 릴스 조회수 1,000만 & 도달 500만</span>
-            <span id="taskCount" class="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full shrink-0 ml-2">업무 0건</span>
-        </div>
+
+        <!-- 터치해서 수정 가능한 목표 배너 -->
+        <button type="button" onclick="editGoal()" class="w-full bg-gradient-to-r from-[#7c5328] to-[#8f6130] active:opacity-90 border border-amber-400/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left shadow-md">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm shrink-0">🎯</span>
+                <span class="text-[11px] text-amber-100/80 shrink-0">가장 큰 목표</span>
+                <span id="goalText" class="text-xs sm:text-sm font-extrabold text-white truncate">릴스 조회수 1,000만 & 도달 500만</span>
+            </div>
+            <span class="text-[10px] text-amber-200/80 shrink-0 ml-2">수정 ✎</span>
+        </button>
     </header>
 
-    <!-- 중앙 빌딩 화면 -->
-    <main class="flex-1 relative flex items-center justify-center bg-black overflow-hidden p-2">
-        <div class="relative w-full aspect-[16/9] max-w-lg bg-zinc-900 rounded-xl overflow-hidden border border-zinc-800 shadow-2xl">
-            <img src="https://i.ibb.co/LXHwX2Rd/file-0000000064ec8206af03906dd89fa4bb.png" alt="하입플로우 사무실" class="w-full h-full object-cover opacity-90">
-            
-            <div class="absolute top-2 left-2 bg-black/70 px-2 py-0.5 rounded text-[10px] font-mono text-zinc-300 pointer-events-none">HYPEFLOW HQ</div>
-            <div class="absolute top-2 right-2 bg-black/70 px-2 py-0.5 rounded text-[10px] font-mono text-green-400 flex items-center gap-1 pointer-events-none">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-500 glow-dot"></span> LIVE AGENTS
+    <!-- 메인 홈 화면 -->
+    <main id="homeView" class="flex-1 flex flex-col justify-between overflow-y-auto pb-20">
+        <!-- 건물 단면도 영역 (확대/축소 지원) -->
+        <div class="relative w-full bg-[#12100e] border-b border-amber-900/30 overflow-hidden">
+            <!-- 우측 상단 줌 컨트롤 -->
+            <div class="absolute top-2.5 right-2.5 z-20 bg-black/75 backdrop-blur-md border border-white/15 rounded-full px-2.5 py-1 flex items-center gap-2.5 text-xs text-white shadow-lg">
+                <button type="button" onclick="changeZoom(0.25)" class="w-5 h-5 flex items-center justify-center font-bold text-amber-300">+</button>
+                <span id="zoomLabel" class="text-[11px] font-mono min-w-[34px] text-center">100%</span>
+                <button type="button" onclick="changeZoom(-0.25)" class="w-5 h-5 flex items-center justify-center font-bold text-amber-300">−</button>
+                <button type="button" onclick="resetZoom()" class="w-5 h-5 flex items-center justify-center text-stone-300 text-xs">↻</button>
             </div>
 
-            <!-- 3층 -->
-            <button type="button" onclick="openRoom('ceo')" class="room-btn absolute top-[18%] left-[20%] w-[26%] h-[20%] border border-orange-500/30 bg-orange-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-orange-500 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">👑 대표실</span>
-                <span class="text-[8px] text-orange-100 mt-0.5 font-medium drop-shadow">총괄·대시보드</span>
-            </button>
-            <button type="button" onclick="openRoom('trend')" class="room-btn absolute top-[18%] right-[18%] w-[28%] h-[20%] border border-violet-500/30 bg-violet-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-violet-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">🔍 트렌드 리서치</span>
-                <span class="text-[8px] text-violet-100 mt-0.5 font-medium drop-shadow">실시간 밈·이슈</span>
-            </button>
+            <!-- 스크롤/핀치 가능한 빌딩 캔버스 -->
+            <div id="buildingViewport" class="w-full overflow-auto touch-pan-x touch-pan-y">
+                <div id="buildingCanvas" class="relative w-full aspect-[4/3] origin-top-left transition-transform duration-150">
+                    <img id="buildingImg" src="" alt="하입플로우 사무실" class="w-full h-full object-cover block">
 
-            <!-- 2층 -->
-            <button type="button" onclick="openRoom('carousel')" class="room-btn absolute top-[43%] left-[14%] w-[23%] h-[20%] border border-cyan-500/30 bg-cyan-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-cyan-400 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">✍️ 캐러셀팀</span>
-                <span class="text-[8px] text-cyan-100 mt-0.5 font-medium drop-shadow">카드뉴스 대본</span>
-            </button>
-            <button type="button" onclick="openRoom('reels')" class="room-btn absolute top-[43%] left-[39%] w-[23%] h-[20%] border border-pink-500/30 bg-pink-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-pink-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">🎬 릴스팀</span>
-                <span class="text-[8px] text-pink-100 mt-0.5 font-medium drop-shadow">숏폼 대본·BGM</span>
-            </button>
-            <button type="button" onclick="openRoom('design')" class="room-btn absolute top-[43%] right-[14%] w-[23%] h-[20%] border border-amber-500/30 bg-amber-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-amber-400 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">🎨 비주얼팀</span>
-                <span class="text-[8px] text-amber-100 mt-0.5 font-medium drop-shadow">무드보드·아트</span>
-            </button>
+                    <!-- 4층 펜트하우스: 대표실 -->
+                    <button type="button" onclick="openRoom('ceo')" style="top:13.5%; left:22.8%; width:54.4%; height:17.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-ceo" class="bg-black/80 text-amber-300 border border-amber-400/50 text-[9px] font-bold px-2 py-0.5 rounded-full shadow">👑 대표실 1</span>
+                    </button>
 
-            <!-- 1층 -->
-            <button type="button" onclick="openRoom('strategy')" class="room-btn absolute top-[68%] left-[14%] w-[23%] h-[20%] border border-emerald-500/30 bg-emerald-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-emerald-400 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">📈 콘텐츠전략</span>
-                <span class="text-[8px] text-emerald-100 mt-0.5 font-medium drop-shadow">기획·브랜딩</span>
-            </button>
-            <button type="button" onclick="openRoom('analytics')" class="room-btn absolute top-[68%] left-[39%] w-[23%] h-[20%] border border-blue-500/30 bg-blue-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-blue-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">📊 데이터분석</span>
-                <span class="text-[8px] text-blue-100 mt-0.5 font-medium drop-shadow">성과·피드백</span>
-            </button>
-            <button type="button" onclick="openRoom('community')" class="room-btn absolute top-[68%] right-[14%] w-[23%] h-[20%] border border-rose-500/30 bg-rose-500/10 rounded flex flex-col items-center justify-center">
-                <span class="bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow">💬 소통·운영</span>
-                <span class="text-[8px] text-rose-100 mt-0.5 font-medium drop-shadow">댓글·팬덤관리</span>
-            </button>
+                    <!-- 3층: 트렌드 리서치실 / 릴스 제작팀 / 비주얼·디자인팀 -->
+                    <button type="button" onclick="openRoom('trend')" style="top:32.8%; left:14.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-trend" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">🔍 트렌드 1</span>
+                    </button>
+                    <button type="button" onclick="openRoom('reels')" style="top:32.8%; left:38.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-reels" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">🎬 릴스팀 2</span>
+                    </button>
+                    <button type="button" onclick="openRoom('design')" style="top:32.8%; left:62.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-design" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">🎨 비주얼팀 2</span>
+                    </button>
 
-            <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-black/85 border border-zinc-700 text-[9px] text-zinc-200 px-3 py-1 rounded-full whitespace-nowrap pointer-events-none">
-                👆 원하는 부서(방)를 터치해 AI 업무를 시켜보세요
+                    <!-- 2층: 캐러셀 기획팀 / 콘텐츠 전략팀 / 영상·음원 편집실 -->
+                    <button type="button" onclick="openRoom('carousel')" style="top:54.8%; left:14.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-carousel" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">✍️ 캐러셀 2</span>
+                    </button>
+                    <button type="button" onclick="openRoom('strategy')" style="top:54.8%; left:38.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-strategy" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">📈 전략팀 3</span>
+                    </button>
+                    <button type="button" onclick="openRoom('sound')" style="top:54.8%; left:62.3%; width:23.4%; height:20.5%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-sound" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">🎧 편집·음원 1</span>
+                    </button>
+
+                    <!-- 1층: 데이터 분석팀 / 소통·운영팀 / 아카이브·브랜드실 -->
+                    <button type="button" onclick="openRoom('analytics')" style="top:76.8%; left:14.3%; width:23.4%; height:20.2%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-analytics" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">📊 분석팀 2</span>
+                    </button>
+                    <button type="button" onclick="openRoom('community')" style="top:76.8%; left:38.3%; width:23.4%; height:20.2%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-community" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">💬 소통팀 2</span>
+                    </button>
+                    <button type="button" onclick="openRoom('archive')" style="top:76.8%; left:62.3%; width:23.4%; height:20.2%;" class="room-hotspot absolute border border-transparent rounded-sm flex flex-col items-center justify-start pt-0.5">
+                        <span id="badge-archive" class="bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow">👟 브랜드실 1</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 하단 안내 캡슐 -->
+            <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 bg-black/80 backdrop-blur-md border border-white/15 text-[11px] text-stone-200 px-3.5 py-1 rounded-full whitespace-nowrap pointer-events-none shadow-lg">
+                🔍 두 손가락으로 확대하고, 방을 눌러보세요
+            </div>
+        </div>
+
+        <!-- 하단 부서 알약 그리드 (레퍼런스 스타일 3열 배치) -->
+        <div class="px-3.5 pt-3.5 pb-2">
+            <div class="flex flex-wrap justify-center gap-2 text-xs font-semibold">
+                <button type="button" onclick="openRoom('ceo')" class="bg-[#8f6130] active:bg-[#a6723b] text-white px-3.5 py-2 rounded-full shadow">👑 대표실 1</button>
+                <button type="button" onclick="openRoom('trend')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">🔍 트렌드 리서치실 1</button>
+                <button type="button" onclick="openRoom('reels')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">🎬 릴스 제작팀 2</button>
+                <button type="button" onclick="openRoom('carousel')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">✍️ 캐러셀 기획팀 2</button>
+                <button type="button" onclick="openRoom('design')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">🎨 비주얼·디자인팀 2</button>
+                <button type="button" onclick="openRoom('strategy')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">📈 콘텐츠 전략팀 3</button>
+                <button type="button" onclick="openRoom('sound')" class="bg-[#e07a52] active:bg-[#eb8760] text-white px-3.5 py-2 rounded-full shadow">🎧 영상·음원 편집실 1</button>
+                <button type="button" onclick="openRoom('analytics')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">📊 데이터 분석팀 2</button>
+                <button type="button" onclick="openRoom('community')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">💬 소통·운영팀 2</button>
+                <button type="button" onclick="openRoom('archive')" class="bg-[#2b2622] active:bg-[#3a332e] text-stone-200 border border-white/10 px-3.5 py-2 rounded-full">👟 아카이브·브랜드실 1</button>
             </div>
         </div>
     </main>
 
-    <!-- 하단 부서 퀵 버튼 & 네비게이션 -->
-    <footer class="bg-[#0b0b0d] border-t border-zinc-800/60 pb-4 shrink-0">
-        <div class="flex gap-1.5 overflow-x-auto px-4 py-2.5 scrollbar-none text-xs">
-            <button type="button" onclick="openRoom('ceo')" class="flex-shrink-0 bg-orange-500/15 text-orange-400 border border-orange-500/30 px-3 py-1.5 rounded-full font-medium">👑 대표실</button>
-            <button type="button" onclick="openRoom('trend')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">🔍 트렌드</button>
-            <button type="button" onclick="openRoom('carousel')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">✍️ 캐러셀</button>
-            <button type="button" onclick="openRoom('reels')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">🎬 릴스</button>
-            <button type="button" onclick="openRoom('design')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">🎨 비주얼</button>
-            <button type="button" onclick="openRoom('strategy')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">📈 전략</button>
-            <button type="button" onclick="openRoom('analytics')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">📊 분석</button>
-            <button type="button" onclick="openRoom('community')" class="flex-shrink-0 bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded-full">💬 소통</button>
+    <!-- 저장된 업무 보관함 뷰 -->
+    <section id="archiveView" class="hidden flex-1 overflow-y-auto p-4 pb-24 space-y-3">
+        <div class="flex justify-between items-center">
+            <div>
+                <h2 class="text-base font-bold text-white">📋 저장된 AI 업무 보고서</h2>
+                <p class="text-[11px] text-stone-400">창을 닫아도 폰에 자동 저장됩니다. 복사해서 바로 쓰세요.</p>
+            </div>
+            <button type="button" onclick="clearSavedTasks()" class="text-[11px] text-rose-400 bg-rose-950/40 border border-rose-500/30 px-2.5 py-1 rounded-lg">전체 삭제</button>
         </div>
-        <div class="flex justify-around items-center pt-2 text-[10px] text-zinc-400 border-t border-zinc-800/40">
-            <button type="button" onclick="closeRoom()" class="flex flex-col items-center gap-0.5 text-orange-400"><span class="text-base">🏠</span>홈</button>
-            <button type="button" onclick="openRoom('trend')" class="flex flex-col items-center gap-0.5"><span class="text-base">🔍</span>트렌드</button>
-            <button type="button" onclick="openRoom('carousel')" class="flex flex-col items-center gap-0.5"><span class="text-base">✍️</span>기획</button>
-            <button type="button" onclick="openRoom('reels')" class="flex flex-col items-center gap-0.5"><span class="text-base">🎬</span>릴스</button>
-            <button type="button" onclick="openApiKeyModal()" class="flex flex-col items-center gap-0.5"><span class="text-base">⚙️</span>설정</button>
-        </div>
-    </footer>
+        <div id="savedList" class="space-y-3"></div>
+    </section>
+
+    <!-- 하단 5탭 네비게이션 -->
+    <nav class="fixed bottom-0 inset-x-0 bg-[#1b1815]/95 backdrop-blur-md border-t border-amber-900/30 py-2 px-2 flex justify-around items-center text-[10px] text-stone-400 z-30">
+        <button type="button" onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-amber-400 font-bold">
+            <span class="text-lg">🏠</span>홈
+        </button>
+        <button type="button" onclick="switchTab('archive')" id="nav-archive" class="relative flex flex-col items-center gap-0.5">
+            <span id="navBadge" class="hidden absolute -top-1 -right-2 bg-orange-500 text-white text-[9px] font-bold px-1.5 rounded-full">0</span>
+            <span class="text-lg">📋</span>업무함
+        </button>
+        <button type="button" onclick="openRoom('trend')" class="flex flex-col items-center gap-0.5">
+            <span class="text-lg">🔍</span>실시간검색
+        </button>
+        <button type="button" onclick="openRoom('ceo')" class="flex flex-col items-center gap-0.5">
+            <span class="text-lg">💬</span>대표실회의
+        </button>
+        <button type="button" onclick="openApiKeyModal()" class="flex flex-col items-center gap-0.5">
+            <span class="text-lg">⚙️</span>설정
+        </button>
+    </nav>
 
     <!-- AI 요원 업무 모달 -->
     <div id="roomModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex flex-col justify-end">
-        <div class="bg-[#121215] rounded-t-2xl max-h-[88dvh] flex flex-col border-t border-zinc-800">
-            <div class="p-4 border-b border-zinc-800/60 flex justify-between items-center shrink-0">
+        <div class="bg-[#181512] rounded-t-2xl max-h-[90dvh] flex flex-col border-t border-amber-500/30">
+            <div class="p-4 border-b border-stone-800 flex justify-between items-center shrink-0">
                 <div class="flex items-center gap-2.5">
                     <span id="modalEmoji" class="text-2xl">🔍</span>
                     <div>
-                        <h2 id="modalTitle" class="text-base font-bold text-white">부서명</h2>
-                        <p id="modalRole" class="text-[11px] text-zinc-400">AI 요원 역할</p>
+                        <div class="flex items-center gap-1.5">
+                            <h2 id="modalTitle" class="text-base font-bold text-white">부서명</h2>
+                            <span id="searchBadge" class="hidden text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded-full">🌐 실시간 구글검색 ON</span>
+                        </div>
+                        <p id="modalRole" class="text-[11px] text-stone-400">AI 요원 역할</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeRoom()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-300 text-sm">✕</button>
+                <button type="button" onclick="closeRoom()" class="w-8 h-8 rounded-full bg-stone-800 flex items-center justify-center text-stone-300 text-sm">✕</button>
             </div>
 
             <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-3 min-h-[240px]"></div>
 
-            <div class="px-4 py-2 border-t border-zinc-800/40 shrink-0">
-                <p class="text-[10px] text-zinc-500 mb-1.5">터치해서 바로 지시하기</p>
+            <div class="px-4 py-2 border-t border-stone-800/80 shrink-0">
+                <p class="text-[10px] text-stone-400 mb-1.5">터치해서 바로 지시하기</p>
                 <div id="presetContainer" class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none"></div>
             </div>
 
-            <div class="p-3 bg-[#16161a] border-t border-zinc-800 flex gap-2 pb-6 shrink-0">
-                <input type="text" id="userInput" placeholder="AI 직원에게 업무를 지시하세요..." onkeydown="if(event.key==='Enter') sendTask()" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500">
-                <button type="button" onclick="sendTask()" class="bg-orange-500 active:bg-orange-600 text-black font-bold px-4 py-2.5 rounded-lg text-xs shrink-0">지시</button>
+            <div class="p-3 bg-[#1f1b18] border-t border-stone-800 flex gap-2 pb-6 shrink-0">
+                <input type="text" id="userInput" placeholder="AI 직원에게 업무를 지시하세요..." onkeydown="if(event.key==='Enter') sendTask()" class="flex-1 bg-stone-900 border border-stone-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                <button type="button" onclick="sendTask()" class="bg-amber-500 active:bg-amber-600 text-black font-extrabold px-4 py-2.5 rounded-xl text-xs shrink-0">지시</button>
             </div>
         </div>
     </div>
 
     <!-- API 키 설정 모달 -->
     <div id="apiKeyModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#121215] border border-zinc-800 rounded-xl p-5 w-full max-w-sm space-y-4">
+        <div class="bg-[#181512] border border-stone-800 rounded-2xl p-5 w-full max-w-sm space-y-4">
             <div class="flex justify-between items-center">
                 <h3 class="font-bold text-white text-sm">🔑 Gemini 무료 API 키 설정</h3>
-                <button type="button" onclick="closeApiKeyModal()" class="text-zinc-400">✕</button>
+                <button type="button" onclick="closeApiKeyModal()" class="text-stone-400">✕</button>
             </div>
-            <p class="text-[11px] text-zinc-400 leading-relaxed">Google AI Studio에서 무료 발급받은 API 키를 입력하면 각 방의 AI 직원이 실시간으로 업무를 처리합니다.</p>
-            <input type="password" id="apiKeyInput" placeholder="API 키 입력" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+            <p class="text-[11px] text-stone-400 leading-relaxed">Google AI Studio에서 발급받은 무료 키를 입력하면 모든 방의 AI 직원이 실시간 검색과 기획 업무를 수행합니다.</p>
+            <input type="password" id="apiKeyInput" placeholder="API 키 입력" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
             <div class="flex justify-between items-center text-[10px]">
                 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-amber-400 underline">무료 API 키 발급받기 ↗</a>
-                <span class="text-zinc-500">내 폰에만 안전하게 저장됨</span>
+                <span class="text-stone-500">내 폰에만 안전하게 저장됨</span>
             </div>
             <div class="flex gap-2">
-                <button type="button" onclick="closeApiKeyModal()" class="flex-1 bg-zinc-800 text-zinc-300 text-xs py-2.5 rounded-lg">취소</button>
-                <button type="button" onclick="saveApiKey()" class="flex-1 bg-amber-500 text-black font-bold text-xs py-2.5 rounded-lg">저장하기</button>
+                <button type="button" onclick="closeApiKeyModal()" class="flex-1 bg-stone-800 text-stone-300 text-xs py-2.5 rounded-xl">취소</button>
+                <button type="button" onclick="saveApiKey()" class="flex-1 bg-amber-500 text-black font-bold text-xs py-2.5 rounded-xl">저장하기</button>
             </div>
         </div>
     </div>
 
     <script>
+        // ▼▼▼ 1단계에서 복사한 imgbb 직접 링크(.png)를 아래 큰따옴표 안에 넣어주세요 ▼▼▼
+        const BUILDING_IMG = "https://i.ibb.co/60rknVG0/1797246347181.png";
+
+        document.getElementById('buildingImg').src = BUILDING_IMG;
+
         const rooms = {
             ceo: {
-                emoji: "👑", title: "대표실", role: "하입플로우 총괄 AI 디렉터",
+                emoji: "👑", title: "대표실", short: "👑 대표실 1", role: "하입플로우 총괄 AI 디렉터", useSearch: true,
                 greeting: "하입플로우 대표실입니다. 오늘의 핵심 목표와 각 팀의 업무 우선순위를 정리해 드립니다.",
-                presets: ["오늘의 통합 업무 우선순위 브리핑해줘", "이번 주 릴스 조회수 터뜨릴 전략 짜줘", "패션 브랜드 콜라보 아이디어 추천해줘"],
+                presets: ["오늘의 통합 업무 우선순위 브리핑해줘", "이번 주 릴스 조회수 터뜨릴 전략 짜줘", "요즘 성수동·패션 브랜드 협업 아이디어 추천해줘"],
                 systemPrompt: "당신은 한국 패션·힙합·트렌드 인스타그램 매거진 '하입플로우(@hypeflow.kr)'의 총괄 디렉터 AI입니다. 간결하고 트렌디한 톤으로 핵심 전략과 실행 계획을 보고합니다."
             },
             trend: {
-                emoji: "🔍", title: "트렌드 리서치실", role: "실시간 트렌드·밈 분석 AI",
-                greeting: "트렌드 리서치실입니다. 지금 인스타, 국힙, 스트릿 패션에서 핫한 키워드를 콘텐츠 소스로 정리해 드립니다.",
-                presets: ["지금 인스타에서 반응 좋은 밈·이슈 3개", "국힙·스트릿 패션 최신 화제 주제 추천", "이번 주 2030이 열광하는 트렌드 키워드"],
-                systemPrompt: "당신은 하입플로우의 트렌드 리서처 AI입니다. 한국 패션, 국힙, 국내 밈 및 컬처 트렌드를 분석해 인스타그램 콘텐츠로 바로 쓸 수 있는 주제 3가지와 반응 포인트를 요약 보고합니다."
-            },
-            carousel: {
-                emoji: "✍️", title: "캐러셀 기획팀", role: "4:5 인스타 카드뉴스 기획 AI",
-                greeting: "캐러셀 기획팀입니다. 4:5 카드뉴스 컷별 대본, 2줄 제목, 인스타 캡션까지 한 번에 짜드립니다.",
-                presets: ["성수동 팝업 핫플 5컷 카드뉴스 기획해줘", "겨울 스트릿 아우터 추천 6컷 대본 짜줘", "국힙 신보 리뷰 카드뉴스 5컷 구성해줘"],
-                systemPrompt: "당신은 인스타그램 4:5 카드뉴스 전문 기획자 AI입니다. 표지(2줄 강렬한 제목)부터 본문 컷별 텍스트, 마지막 컷 CTA, 인스타 본문 캡션과 해시태그까지 깔끔하게 작성합니다."
+                emoji: "🔍", title: "트렌드 리서치실", short: "🔍 트렌드 1", role: "실시간 구글검색·밈 분석 AI", useSearch: true,
+                greeting: "트렌드 리서치실입니다. 실시간 검색으로 지금 인스타, 국힙, 스트릿 패션에서 가장 핫한 키워드를 찾아드립니다.",
+                presets: ["오늘 한국 인스타·커뮤니티 핫이슈 3개 검색해줘", "이번 주 국힙·스트릿 패션 최신 화제 검색해줘", "요즘 2030 사이에서 뜨는 신조어·밈 3가지"],
+                systemPrompt: "당신은 하입플로우의 트렌드 리서처 AI입니다. 최신 한국 패션, 국힙, 국내 밈 및 컬처 트렌드를 검색하여 인스타그램 콘텐츠로 바로 쓸 수 있는 주제 3가지와 반응 포인트를 요약 보고합니다."
             },
             reels: {
-                emoji: "🎬", title: "릴스 제작팀", role: "숏폼 비디오 기획·대본 AI",
-                greeting: "릴스 제작팀입니다. 첫 3초 후킹 멘트, 컷 전환 구성, 어울리는 힙합·트렌드 BGM을 추천해 드립니다.",
+                emoji: "🎬", title: "릴스 제작팀", short: "🎬 릴스팀 2", role: "숏폼 비디오 기획·대본 AI", useSearch: false,
+                greeting: "릴스 제작팀입니다. 첫 3초 후킹 멘트, 컷 전환 구성, 어울리는 힙합·트렌드 BGM을 짜드립니다.",
                 presets: ["조회수 잘 나오는 20초 릴스 대본 짜줘", "첫 3초 후킹 멘트 아이디어 5개 뽑아줘", "국힙 비트에 맞춘 컷 편집 구성안 짜줘"],
                 systemPrompt: "당신은 인스타그램 릴스 전문 PD AI입니다. 3초 후킹 멘트, 초 단위 컷 전환 가이드, 자막 포인트, 어울리는 힙합/트렌디 BGM 추천을 포함해 대본을 작성합니다."
             },
+            carousel: {
+                emoji: "✍️", title: "캐러셀 기획팀", short: "✍️ 캐러셀 2", role: "4:5 인스타 카드뉴스 기획 AI", useSearch: false,
+                greeting: "캐러셀 기획팀입니다. 4:5 카드뉴스 컷별 대본, 2줄 제목, 인스타 캡션까지 한 번에 구성합니다.",
+                presets: ["성수동 팝업 핫플 5컷 카드뉴스 기획해줘", "겨울 스트릿 아우터 추천 6컷 대본 짜줘", "국힙 신보 리뷰 카드뉴스 5컷 구성해줘"],
+                systemPrompt: "당신은 인스타그램 4:5 카드뉴스 전문 기획자 AI입니다. 표지(2줄 강렬한 제목)부터 본문 컷별 텍스트, 마지막 컷 CTA, 인스타 본문 캡션과 해시태그까지 깔끔하게 작성합니다."
+            },
             design: {
-                emoji: "🎨", title: "비주얼·디자인팀", role: "무드보드 & 그래픽 디렉팅 AI",
+                emoji: "🎨", title: "비주얼·디자인팀", short: "🎨 비주얼팀 2", role: "무드보드 & 그래픽 디렉팅 AI", useSearch: false,
                 greeting: "비주얼팀입니다. 하입플로우의 블랙·미니멀 매거진 무드에 맞춘 컬러, 폰트, 썸네일 구성을 제안합니다.",
                 presets: ["블랙 배경에 어울리는 포인트 컬러 조합", "클릭률 높이는 2줄 제목 강조 스타일 팁", "하입비스트 느낌의 카드뉴스 레이아웃 팁"],
                 systemPrompt: "당신은 하입플로우의 비주얼 디렉터 AI입니다. 블랙 배경, 미니멀 매거진 스타일, 2줄 강조 타이포그래피 등 실전 캔바/캡컷 디자인 가이드를 제안합니다."
             },
             strategy: {
-                emoji: "📈", title: "콘텐츠 전략팀", role: "채널 성장·브랜딩 전략 AI",
+                emoji: "📈", title: "콘텐츠 전략팀", short: "📈 전략팀 3", role: "채널 성장·브랜딩 전략 AI", useSearch: false,
                 greeting: "콘텐츠 전략팀입니다. 팔로워 성장, 도달수 개선, 매거진 브랜딩 전략을 기획합니다.",
                 presets: ["초기 매거진 계정 도달수 올리는 법", "저장수·공유수 터지는 콘텐츠 공식 3가지", "일주일 업로드 스케줄표 짜줘"],
                 systemPrompt: "당신은 인스타그램 미디어 성장 전략가 AI입니다. 초기 계정의 도달수, 저장수, 공유수를 높이는 현실적이고 구체적인 운영 전략을 제시합니다."
             },
+            sound: {
+                emoji: "🎧", title: "영상·음원 편집실", short: "🎧 편집·음원 1", role: "캡컷 편집 & 트렌드 BGM 큐레이터 AI", useSearch: true,
+                greeting: "영상·음원 편집실입니다. 캡컷 컷 편집 템포, 자막 스타일, 요즘 인스타 릴스에서 터지는 음원을 추천합니다.",
+                presets: ["요즘 인스타 릴스 인기 힙합·트렌드 BGM 추천", "캡컷으로 15초 릴스 리듬감 있게 자르는 법", "자막 가독성 높이는 폰트·배치 세팅"],
+                systemPrompt: "당신은 캡컷(CapCut) 숏폼 편집 및 사운드 디렉터 AI입니다. 한국 인스타 릴스 트렌드에 맞는 비트, 음원 추천, 컷 전환 타이밍, 자막 연출법을 구체적으로 알려줍니다."
+            },
             analytics: {
-                emoji: "📊", title: "데이터 분석팀", role: "성과 분석 & 피드백 AI",
+                emoji: "📊", title: "데이터 분석팀", short: "📊 분석팀 2", role: "성과 분석 & 피드백 AI", useSearch: false,
                 greeting: "데이터 분석팀입니다. 게시물 조회수·좋아요·저장 수치를 알려주시면 원인과 개선책을 분석해 드립니다.",
                 presets: ["도달수 200대 정체 원인 분석해줘", "좋아요 대비 저장수 높이는 방법", "릴스 이탈률 줄이는 편집 포인트"],
                 systemPrompt: "당신은 소셜 미디어 데이터 분석가 AI입니다. 인스타그램 인사이트 지표를 바탕으로 원인을 진단하고 다음 게시물에 바로 적용할 액션 플랜을 제시합니다."
             },
             community: {
-                emoji: "💬", title: "소통·운영팀", role: "커뮤니티 & 팬덤 관리 AI",
+                emoji: "💬", title: "소통·운영팀", short: "💬 소통팀 2", role: "커뮤니티 & 팬덤 관리 AI", useSearch: false,
                 greeting: "소통·운영팀입니다. 댓글 참여 유도 문구, 스토리 투표 아이디어, DM 응대 가이드를 만들어 드립니다.",
                 presets: ["댓글 폭주하게 만드는 마지막 컷 질문 5개", "인스타 스토리 투표 콘텐츠 아이디어 3개", "협업 문의 DM 정중하고 힙한 답장 초안"],
                 systemPrompt: "당신은 하입플로우 커뮤니티 매니저 AI입니다. 팔로워 참여를 자연스럽게 이끌어내는 질문, 스토리 기획, 힙하고 깔끔한 응대 문구를 작성합니다."
+            },
+            archive: {
+                emoji: "👟", title: "아카이브·브랜드실", short: "👟 브랜드실 1", role: "패션·스니커즈·드랍 DB AI", useSearch: true,
+                greeting: "아카이브·브랜드실입니다. 국내외 스트릿 브랜드 드랍 일정, 성수 팝업, 화제의 아이템 정보를 정리해 드립니다.",
+                presets: ["이번 주 주목할 국내외 스트릿 브랜드 이슈", "성수동 최신 패션 팝업스토어 소식 검색", "요즘 한국에서 유행하는 스니커즈·아우터 키워드"],
+                systemPrompt: "당신은 패션 아카이브 에디터 AI입니다. 국내외 스트릿 패션, 스니커즈 발매, 성수동 팝업 및 브랜드 이슈를 정확하게 정리해 매거진 소재로 제공합니다."
             }
         };
 
         let currentRoomId = null;
         let apiKey = localStorage.getItem('gemini_api_key') || '';
-        let taskCounter = 0;
+        let savedTasks = JSON.parse(localStorage.getItem('hypeflow_saved_tasks') || '[]');
+        let zoomLevel = 1;
+
+        // 날짜 및 목표 초기화
+        const now = new Date();
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        function refreshHeaderStats() {
+            document.getElementById('todayInfo').innerText = `${now.getMonth()+1}월 ${now.getDate()}일 ${days[now.getDay()]}요일 · 저장된 업무 ${savedTasks.length}건`;
+            const badge = document.getElementById('navBadge');
+            if (savedTasks.length > 0) {
+                badge.innerText = savedTasks.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+        const savedGoal = localStorage.getItem('hypeflow_goal');
+        if (savedGoal) document.getElementById('goalText').innerText = savedGoal;
+        refreshHeaderStats();
+
+        function editGoal() {
+            const current = document.getElementById('goalText').innerText;
+            const next = prompt('새로운 주간/월간 목표를 입력하세요:', current);
+            if (next && next.trim()) {
+                document.getElementById('goalText').innerText = next.trim();
+                localStorage.setItem('hypeflow_goal', next.trim());
+            }
+        }
+
+        // 줌 컨트롤
+        function changeZoom(delta) {
+            zoomLevel = Math.min(2.25, Math.max(1, +(zoomLevel + delta).toFixed(2)));
+            applyZoom();
+        }
+        function resetZoom() {
+            zoomLevel = 1;
+            applyZoom();
+        }
+        function applyZoom() {
+            const canvas = document.getElementById('buildingCanvas');
+            canvas.style.transform = `scale(${zoomLevel})`;
+            document.getElementById('zoomLabel').innerText = `${Math.round(zoomLevel * 100)}%`;
+        }
+
+        // 탭 전환
+        function switchTab(tab) {
+            const home = document.getElementById('homeView');
+            const archive = document.getElementById('archiveView');
+            const navHome = document.getElementById('nav-home');
+            const navArchive = document.getElementById('nav-archive');
+
+            if (tab === 'home') {
+                home.classList.remove('hidden');
+                archive.classList.add('hidden');
+                navHome.className = "flex flex-col items-center gap-0.5 text-amber-400 font-bold";
+                navArchive.className = "relative flex flex-col items-center gap-0.5 text-stone-400";
+            } else {
+                home.classList.add('hidden');
+                archive.classList.remove('hidden');
+                navArchive.className = "relative flex flex-col items-center gap-0.5 text-amber-400 font-bold";
+                navHome.className = "flex flex-col items-center gap-0.5 text-stone-400";
+                renderSavedTasks();
+            }
+        }
 
         function updateApiUi() {
             const btn = document.getElementById('keyBtn');
             if (apiKey) {
                 btn.innerHTML = '✅ API 연동됨';
-                btn.className = "text-xs bg-green-950/60 border border-green-500/40 text-green-300 px-3 py-1.5 rounded-full flex items-center gap-1";
+                btn.className = "text-xs bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 px-3 py-2 rounded-xl flex items-center gap-1 font-semibold";
             } else {
-                btn.innerHTML = '🔑 API 키 설정';
-                btn.className = "text-xs bg-zinc-800 active:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full flex items-center gap-1 border border-zinc-700";
+                btn.innerHTML = '🔑 API 설정';
+                btn.className = "text-xs bg-[#2a241f] text-amber-200 px-3 py-2 rounded-xl flex items-center gap-1 border border-amber-500/30 font-semibold";
             }
         }
         updateApiUi();
@@ -238,11 +362,9 @@
             document.getElementById('apiKeyInput').value = apiKey;
             document.getElementById('apiKeyModal').classList.remove('hidden');
         }
-
         function closeApiKeyModal() {
             document.getElementById('apiKeyModal').classList.add('hidden');
         }
-
         function saveApiKey() {
             const val = document.getElementById('apiKeyInput').value.trim();
             if (val) {
@@ -250,25 +372,33 @@
                 localStorage.setItem('gemini_api_key', val);
                 updateApiUi();
                 closeApiKeyModal();
-                alert('API 키가 저장되었습니다! 이제 방을 눌러 업무를 시켜보세요.');
-            } else {
-                alert('API 키를 입력해주세요.');
             }
         }
 
-        function openRoom(roomId) {
+        function openRoom(roomId, autoPrompt = null) {
             currentRoomId = roomId;
             const room = rooms[roomId];
             document.getElementById('modalEmoji').innerText = room.emoji;
             document.getElementById('modalTitle').innerText = room.title;
             document.getElementById('modalRole').innerText = room.role;
 
+            const searchBadge = document.getElementById('searchBadge');
+            if (room.useSearch) searchBadge.classList.remove('hidden');
+            else searchBadge.classList.add('hidden');
+
+            // 방 배지 초기화 (보고 읽음 처리)
+            const badgeEl = document.getElementById(`badge-${roomId}`);
+            if (badgeEl) {
+                badgeEl.innerText = room.short;
+                badgeEl.className = "bg-black/80 text-white border border-white/20 text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow";
+            }
+
             const chat = document.getElementById('chatHistory');
             chat.innerHTML = `
-                <div class="bg-zinc-900/80 border border-zinc-800 p-3 rounded-xl text-xs text-zinc-200 flex items-start gap-2.5">
+                <div class="bg-stone-900/90 border border-stone-800 p-3 rounded-xl text-xs text-stone-200 flex items-start gap-2.5">
                     <span class="text-lg">${room.emoji}</span>
                     <div>
-                        <p class="font-bold text-orange-400 mb-1">${room.role}</p>
+                        <p class="font-bold text-amber-400 mb-1">${room.role}</p>
                         <p class="leading-relaxed">${room.greeting}</p>
                     </div>
                 </div>
@@ -279,7 +409,7 @@
             room.presets.forEach(p => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = "flex-shrink-0 bg-zinc-800 active:bg-zinc-700 text-[11px] text-zinc-200 px-3 py-1.5 rounded-full border border-zinc-700";
+                btn.className = "flex-shrink-0 bg-stone-800 active:bg-stone-700 text-[11px] text-stone-200 px-3 py-1.5 rounded-full border border-stone-700";
                 btn.innerText = p;
                 btn.onclick = () => {
                     document.getElementById('userInput').value = p;
@@ -289,6 +419,11 @@
             });
 
             document.getElementById('roomModal').classList.remove('hidden');
+
+            if (autoPrompt) {
+                document.getElementById('userInput').value = autoPrompt;
+                sendTask();
+            }
         }
 
         function closeRoom() {
@@ -296,17 +431,68 @@
             currentRoomId = null;
         }
 
+        // 부서 간 업무 토스
+        function handoffTask(targetRoomId, encodedText) {
+            const rawText = decodeURIComponent(encodedText);
+            const shortContext = rawText.slice(0, 600);
+            const promptMap = {
+                carousel: `아래 리서치 내용을 바탕으로 하입플로우 4:5 인스타 카드뉴스 5컷 대본과 캡션을 작성해줘:\n\n${shortContext}`,
+                reels: `아래 내용을 바탕으로 첫 3초 후킹이 강력한 20초 인스타 릴스 대본과 BGM을 짜줘:\n\n${shortContext}`,
+                design: `아래 기획안에 어울리는 블랙 배경 기반 캔바 디자인·타이포그래피 가이드를 잡아줘:\n\n${shortContext}`
+            };
+            openRoom(targetRoomId, promptMap[targetRoomId]);
+        }
+
+        function copyText(encodedText, btnEl) {
+            const text = decodeURIComponent(encodedText);
+            navigator.clipboard.writeText(text).then(() => {
+                const orig = btnEl.innerText;
+                btnEl.innerText = '✅ 복사됨!';
+                setTimeout(() => btnEl.innerText = orig, 1500);
+            });
+        }
+
+        async function callGemini(systemPrompt, userPrompt, useSearch) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+            const basePayload = {
+                contents: [{ parts: [{ text: `System: ${systemPrompt}\n\nUser: ${userPrompt}` }] }]
+            };
+            if (useSearch) {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...basePayload, tools: [{ google_search: {} }] })
+                });
+                const data = await res.json();
+                if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) return data;
+            }
+            const fallbackRes = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(basePayload)
+            });
+            return await fallbackRes.json();
+        }
+
         async function sendTask() {
             const input = document.getElementById('userInput');
             const prompt = input.value.trim();
             if (!prompt || !currentRoomId) return;
 
+            const activeRoomId = currentRoomId;
+            const room = rooms[activeRoomId];
             const chat = document.getElementById('chatHistory');
-            const room = rooms[currentRoomId];
+
+            // 건물 방 배지 상태를 '작업중'으로 변경
+            const badgeEl = document.getElementById(`badge-${activeRoomId}`);
+            if (badgeEl) {
+                badgeEl.innerText = `⏳ 작업중...`;
+                badgeEl.className = "bg-amber-500 text-black text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow glow-dot";
+            }
 
             const userMsg = document.createElement('div');
             userMsg.className = "flex justify-end";
-            userMsg.innerHTML = `<div class="bg-orange-500 text-black text-xs px-3 py-2 rounded-xl max-w-[82%] font-medium leading-relaxed">${prompt}</div>`;
+            userMsg.innerHTML = `<div class="bg-amber-500 text-black text-xs px-3 py-2 rounded-xl max-w-[82%] font-semibold leading-relaxed">${prompt}</div>`;
             chat.appendChild(userMsg);
             input.value = '';
             chat.scrollTop = chat.scrollHeight;
@@ -315,57 +501,120 @@
             loadingMsg.className = "flex items-start gap-2";
             loadingMsg.innerHTML = `
                 <span class="text-lg">${room.emoji}</span>
-                <div class="bg-zinc-900 border border-zinc-800 p-3 rounded-xl text-xs text-zinc-400 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 glow-dot"></span> 업무 처리 중...
+                <div class="bg-stone-900 border border-stone-800 p-3 rounded-xl text-xs text-stone-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 glow-dot"></span> ${room.useSearch ? '실시간 검색 및 보고서 작성 중...' : '업무 처리 중...'}
                 </div>
             `;
             chat.appendChild(loadingMsg);
             chat.scrollTop = chat.scrollHeight;
 
-            let aiResponse = '';
+            let rawText = '';
+            let formattedHtml = '';
+            let isSuccess = false;
+
             if (!apiKey) {
-                aiResponse = `⚠️ **API 키가 아직 없습니다.**<br><br>우측 상단 **[🔑 API 키 설정]**에서 Google AI Studio 무료 키를 등록하면 바로 답변해 드립니다!`;
+                formattedHtml = `⚠️ **API 키가 아직 없습니다.**<br><br>우측 상단 **[🔑 API 설정]**에서 Google AI Studio 무료 키를 등록해 주세요!`;
             } else {
                 try {
-                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{
-                                parts: [{ text: `System: ${room.systemPrompt}\n\nUser: ${prompt}` }]
-                            }]
-                        })
-                    });
-                    const data = await response.json();
+                    const data = await callGemini(room.systemPrompt, prompt, room.useSearch);
                     if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-                        aiResponse = data.candidates[0].content.parts[0].text
+                        rawText = data.candidates[0].content.parts[0].text;
+                        formattedHtml = rawText
                             .replace(/\n/g, '<br>')
-                            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-orange-400">$1</strong>');
+                            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-400">$1</strong>');
+                        isSuccess = true;
                     } else if (data.error) {
-                        aiResponse = `API 오류: ${data.error.message}`;
+                        formattedHtml = `API 오류: ${data.error.message}`;
                     } else {
-                        aiResponse = `응답을 불러오지 못했습니다. API 키를 확인해 주세요.`;
+                        formattedHtml = `응답을 불러오지 못했습니다.`;
                     }
                 } catch (e) {
-                    aiResponse = `통신 오류: ${e.message}`;
+                    formattedHtml = `통신 오류: ${e.message}`;
                 }
             }
 
             if (loadingMsg.parentNode) chat.removeChild(loadingMsg);
+
+            const encoded = encodeURIComponent(rawText || formattedHtml);
+            const actionButtons = isSuccess ? `
+                <div class="mt-3 pt-2.5 border-t border-stone-800 flex flex-wrap gap-1.5">
+                    <button type="button" onclick="copyText('${encoded}', this)" class="bg-stone-800 active:bg-stone-700 text-stone-200 text-[10px] px-2.5 py-1 rounded-lg border border-stone-700">📋 전체 복사</button>
+                    ${activeRoomId !== 'carousel' ? `<button type="button" onclick="handoffTask('carousel', '${encoded}')" class="bg-cyan-950/60 text-cyan-300 border border-cyan-500/40 text-[10px] px-2.5 py-1 rounded-lg">✍️ 캐러셀팀 넘기기</button>` : ''}
+                    ${activeRoomId !== 'reels' ? `<button type="button" onclick="handoffTask('reels', '${encoded}')" class="bg-pink-950/60 text-pink-300 border border-pink-500/40 text-[10px] px-2.5 py-1 rounded-lg">🎬 릴스팀 넘기기</button>` : ''}
+                </div>
+            ` : '';
+
             const aiMsg = document.createElement('div');
             aiMsg.className = "flex items-start gap-2";
             aiMsg.innerHTML = `
                 <span class="text-lg">${room.emoji}</span>
-                <div class="bg-zinc-900 border border-zinc-800 p-3 rounded-xl text-xs text-zinc-200 max-w-[85%] leading-relaxed">
-                    <p class="font-bold text-orange-400 mb-1.5">${room.role}</p>
-                    <div>${aiResponse}</div>
+                <div class="bg-stone-900 border border-stone-800 p-3 rounded-xl text-xs text-stone-200 max-w-[88%] leading-relaxed">
+                    <p class="font-bold text-amber-400 mb-1.5">${room.role}</p>
+                    <div>${formattedHtml}</div>
+                    ${actionButtons}
                 </div>
             `;
             chat.appendChild(aiMsg);
             chat.scrollTop = chat.scrollHeight;
 
-            taskCounter++;
-            document.getElementById('taskCount').innerText = `업무 ${taskCounter}건`;
+            // 방 배지 업데이트 & 영구 저장
+            if (badgeEl) {
+                if (isSuccess) {
+                    badgeEl.innerText = `🔴 보고 도착`;
+                    badgeEl.className = "bg-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow";
+                } else {
+                    badgeEl.innerText = room.short;
+                }
+            }
+
+            if (isSuccess) {
+                savedTasks.unshift({
+                    id: Date.now(),
+                    roomTitle: `${room.emoji} ${room.title}`,
+                    prompt: prompt,
+                    result: rawText,
+                    time: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`
+                });
+                if (savedTasks.length > 30) savedTasks.pop();
+                localStorage.setItem('hypeflow_saved_tasks', JSON.stringify(savedTasks));
+                refreshHeaderStats();
+            }
+        }
+
+        function renderSavedTasks() {
+            const list = document.getElementById('savedList');
+            if (savedTasks.length === 0) {
+                list.innerHTML = `<div class="bg-stone-900/60 border border-stone-800 rounded-xl p-6 text-center text-xs text-stone-400">아직 저장된 업무가 없습니다.<br>홈에서 부서를 눌러 업무를 지시하면 이곳에 자동 보관됩니다.</div>`;
+                return;
+            }
+            list.innerHTML = savedTasks.map(item => {
+                const encoded = encodeURIComponent(item.result);
+                const htmlBody = item.result.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-400">$1</strong>');
+                return `
+                    <div class="bg-[#1f1b18] border border-stone-800 rounded-xl p-3.5 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-400">${item.roomTitle}</span>
+                            <span class="text-[10px] text-stone-500">${item.time}</span>
+                        </div>
+                        <p class="text-[11px] text-stone-300 font-semibold bg-black/30 px-2.5 py-1.5 rounded-lg">Q. ${item.prompt}</p>
+                        <div class="text-xs text-stone-200 leading-relaxed max-h-48 overflow-y-auto">${htmlBody}</div>
+                        <div class="pt-2 border-t border-stone-800 flex gap-2">
+                            <button type="button" onclick="copyText('${encoded}', this)" class="bg-amber-500 text-black font-bold text-[11px] px-3 py-1.5 rounded-lg">📋 전체 복사</button>
+                            <button type="button" onclick="handoffTask('carousel', '${encoded}')" class="bg-stone-800 text-cyan-300 text-[11px] px-2.5 py-1.5 rounded-lg">✍️ 캐러셀 변환</button>
+                            <button type="button" onclick="handoffTask('reels', '${encoded}')" class="bg-stone-800 text-pink-300 text-[11px] px-2.5 py-1.5 rounded-lg">🎬 릴스 변환</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearSavedTasks() {
+            if (confirm('저장된 업무 내역을 모두 삭제할까요?')) {
+                savedTasks = [];
+                localStorage.setItem('hypeflow_saved_tasks', '[]');
+                refreshHeaderStats();
+                renderSavedTasks();
+            }
         }
     </script>
 </body>
